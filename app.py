@@ -234,15 +234,16 @@ def _has_dependencies(entity, record):
 def create_app(test_config=None):
     """Flask application factory."""
     flask_app = Flask(__name__)
-    secret_key = os.environ.get('SECRET_KEY')
-    if not secret_key and not test_config:
-        raise RuntimeError(
-            'SECRET_KEY environment variable is not set. Copy .env.example to .env and set SECRET_KEY.'
-        )
+    secret_key = os.environ.get('SECRET_KEY') or 'dev-secret-key-change-in-production'
+    default_db_uri = (
+        'sqlite:////tmp/timetable.db'
+        if os.environ.get('VERCEL')
+        else 'sqlite:///timetable.db'
+    )
 
     flask_app.config.update(
-        SECRET_KEY=secret_key or 'test-secret-key',
-        SQLALCHEMY_DATABASE_URI='sqlite:///timetable.db',
+        SECRET_KEY=secret_key,
+        SQLALCHEMY_DATABASE_URI=os.environ.get('DATABASE_URL', default_db_uri),
         SQLALCHEMY_TRACK_MODIFICATIONS=False,
         SESSION_COOKIE_HTTPONLY=True,
         SESSION_COOKIE_SAMESITE='Lax',
@@ -251,6 +252,9 @@ def create_app(test_config=None):
         flask_app.config.update(test_config)
 
     db.init_app(flask_app)
+    if not test_config:
+        with flask_app.app_context():
+            db.create_all()
     CSRFProtect(flask_app)
 
     login_manager = LoginManager(flask_app)
@@ -582,10 +586,7 @@ def create_app(test_config=None):
     return flask_app
 
 
+app = create_app()
+
 if __name__ == '__main__':
-    app = create_app()
     app.run(debug=True)
-else:
-    # Support `flask --app app run` and `gunicorn app:app` when SECRET_KEY is configured.
-    if os.environ.get('SECRET_KEY'):
-        app = create_app()
