@@ -1,0 +1,87 @@
+{% extends 'base.html' %}
+{% block title %}Weekly Timetable - Smart Timetable{% endblock %}
+{% block content %}
+<h1>Weekly timetable</h1>
+
+{% if schedule %}
+  <p class="status-text">
+    Showing Schedule #{{ schedule.id }}
+    <span class="badge badge-{{ schedule.status }}">{{ schedule.status | upper }}</span>
+  </p>
+
+  <form method="get" action="{{ url_for('timetable') }}" class="filter-bar">
+    {% if is_admin and schedule.status != 'published' %}
+      <input type="hidden" name="schedule_id" value="{{ schedule.id }}">
+    {% endif %}
+    <label class="inline-label">
+      View by
+      <select name="type" onchange="this.form.submit()">
+        <option value="section" {% if filter_type == 'section' %}selected{% endif %}>Section</option>
+        <option value="faculty" {% if filter_type == 'faculty' %}selected{% endif %}>Faculty</option>
+      </select>
+    </label>
+    <label class="inline-label">
+      {% if filter_type == 'faculty' %}Faculty{% else %}Section{% endif %}
+      <select name="id" onchange="this.form.submit()">
+        {% if filter_type == 'faculty' %}
+          {% for f in faculties %}
+            <option value="{{ f.id }}" {% if filter_id == f.id %}selected{% endif %}>{{ f.name }}</option>
+          {% endfor %}
+        {% else %}
+          {% for sec in sections %}
+            <option value="{{ sec.id }}" {% if filter_id == sec.id %}selected{% endif %}>{{ sec.name }}</option>
+          {% endfor %}
+        {% endif %}
+      </select>
+    </label>
+  </form>
+
+  <div class="grid-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Day</th>
+          {% for p in range(1, 7) %}
+            <th>Period {{ p }}</th>
+          {% endfor %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for day in days %}
+          <tr>
+            <th>{{ day }}</th>
+            {% for cell in grid[loop.index0] %}
+              <td class="{% if not cell %}free-cell{% endif %}">
+                {% if cell %}
+                  {% for line in cell.split('\n') %}
+                    <div>{{ line }}</div>
+                  {% endfor %}
+                {% else %}
+                  Free
+                {% endif %}
+              </td>
+            {% endfor %}
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="toolbar">
+    {% if schedule.status == 'published' %}
+      <a class="btn-link" href="{{ url_for('export_csv', type=filter_type, id=filter_id) }}">Export CSV</a>
+    {% endif %}
+    <button type="button" onclick="window.print()">Print</button>
+    {% if is_admin and schedule.status == 'draft' %}
+      <form method="post" action="{{ url_for('api_publish', schedule_id=schedule.id) }}" class="inline-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit">Publish Draft</button>
+      </form>
+    {% endif %}
+  </div>
+{% else %}
+  <section class="card">
+    <p>No published timetable is available yet.</p>
+  </section>
+{% endif %}
+{% endblock %}

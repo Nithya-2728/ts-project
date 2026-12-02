@@ -1,0 +1,22 @@
+{% extends 'base.html' %}
+{% block title %}Admin Login - Smart Timetable{% endblock %}
+{% block content %}
+<section class="card narrow-card">
+  <h1>Admin login</h1>
+  <form method="post" action="{{ url_for('sign_in') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label>
+      Username
+      <input name="username" autocomplete="username" required>
+    </label>
+    <label>
+      Password
+      <input name="password" type="password" autocomplete="current-password" required>
+    </label>
+    <button type="submit">Sign in</button>
+    {% if error %}
+      <p class="flash flash-error" role="alert">{{ error }}</p>
+    {% endif %}
+  </form>
+</section>
+{% endblock %}

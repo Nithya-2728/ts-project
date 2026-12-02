@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <title>{% block title %}Smart Timetable{% endblock %}</title>
+</head>
+<body>
+  <nav aria-label="Main navigation">
+    <div class="nav-brand">Smart Timetable</div>
+    <div class="nav-links">
+      <a href="{{ url_for('timetable') }}">Timetable</a>
+      {% if current_user.is_authenticated and current_user.role == 'admin' %}
+        <a href="{{ url_for('dashboard') }}">Dashboard</a>
+        <a href="{{ url_for('manage_entity', entity='faculty') }}">Faculty</a>
+        <a href="{{ url_for('manage_entity', entity='subject') }}">Subjects</a>
+        <a href="{{ url_for('manage_entity', entity='section') }}">Sections</a>
+        <a href="{{ url_for('manage_entity', entity='room') }}">Rooms</a>
+        <a href="{{ url_for('manage_entity', entity='assignment') }}">Assignments</a>
+        <a href="{{ url_for('manage_entity', entity='unavailable') }}">Availability</a>
+        <form method="post" action="{{ url_for('sign_out') }}" class="inline-form">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit" class="btn-secondary">Sign out</button>
+        </form>
+      {% else %}
+        <a href="{{ url_for('sign_in') }}">Admin Login</a>
+      {% endif %}
+    </div>
+  </nav>
+  <main>
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <div class="flash-list" aria-live="polite">
+          {% for category, message in messages %}
+            <p class="flash flash-{{ category }}" role="status">{{ message }}</p>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+    {% block content %}{% endblock %}
+  </main>
+  <script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>

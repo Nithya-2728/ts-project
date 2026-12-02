@@ -1,0 +1,82 @@
+{% extends 'base.html' %}
+{% block title %}Admin Dashboard - Smart Timetable{% endblock %}
+{% block content %}
+<h1>Admin Dashboard</h1>
+
+<section class="stats-grid" aria-label="Master data summary">
+  <a class="stat-card" href="{{ url_for('manage_entity', entity='faculty') }}">
+    <span class="stat-value">{{ counts.faculty }}</span>
+    <span class="stat-label">Faculty</span>
+  </a>
+  <a class="stat-card" href="{{ url_for('manage_entity', entity='subject') }}">
+    <span class="stat-value">{{ counts.subject }}</span>
+    <span class="stat-label">Subjects</span>
+  </a>
+  <a class="stat-card" href="{{ url_for('manage_entity', entity='section') }}">
+    <span class="stat-value">{{ counts.section }}</span>
+    <span class="stat-label">Sections</span>
+  </a>
+  <a class="stat-card" href="{{ url_for('manage_entity', entity='room') }}">
+    <span class="stat-value">{{ counts.room }}</span>
+    <span class="stat-label">Rooms</span>
+  </a>
+  <a class="stat-card" href="{{ url_for('manage_entity', entity='assignment') }}">
+    <span class="stat-value">{{ counts.assignment }}</span>
+    <span class="stat-label">Assignments</span>
+  </a>
+  <a class="stat-card" href="{{ url_for('manage_entity', entity='unavailable') }}">
+    <span class="stat-value">{{ counts.unavailable }}</span>
+    <span class="stat-label">Unavailable Slots</span>
+  </a>
+</section>
+
+<section class="card">
+  <h2>Generate Timetable Draft</h2>
+  <p>Run the CP-SAT constraint solver on the current assignments, rooms, and unavailable slots.</p>
+  <form id="generate-form" method="post" action="{{ url_for('api_generate') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button type="submit">Generate Draft Timetable</button>
+  </form>
+  <p id="generate-status" class="status-text" role="status" aria-live="polite"></p>
+</section>
+
+<section class="card">
+  <h2>Schedules</h2>
+  {% if schedules %}
+    <div class="grid-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Status</th>
+            <th>Created (UTC)</th>
+            <th>Entries</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for sched in schedules %}
+            <tr>
+              <td>#{{ sched.id }}</td>
+              <td><span class="badge badge-{{ sched.status }}">{{ sched.status | upper }}</span></td>
+              <td>{{ sched.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+              <td>{{ sched.entries | length }}</td>
+              <td class="actions-cell">
+                <a class="btn-link" href="{{ url_for('timetable', schedule_id=sched.id) }}">Preview</a>
+                {% if sched.status == 'draft' %}
+                  <form method="post" action="{{ url_for('api_publish', schedule_id=sched.id) }}" class="inline-form">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit">Publish</button>
+                  </form>
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p>No schedules generated yet. Configure master data and click <strong>Generate Draft Timetable</strong>.</p>
+  {% endif %}
+</section>
+{% endblock %}

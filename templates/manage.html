@@ -1,0 +1,176 @@
+{% extends 'base.html' %}
+{% block title %}Manage {{ entity | capitalize }} - Smart Timetable{% endblock %}
+{% block content %}
+<h1>Manage {{ entity | capitalize }}</h1>
+
+<section class="card">
+  <h2>{% if edit_item %}Edit {{ entity }} #{{ edit_item.id }}{% else %}Add {{ entity }}{% endif %}</h2>
+  <form method="post" action="{{ url_for('edit_entity', entity=entity, item_id=edit_item.id) if edit_item else url_for('manage_entity', entity=entity) }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+    {% if entity == 'faculty' %}
+      <label>Name
+        <input name="name" value="{{ edit_item.name if edit_item else '' }}" required>
+      </label>
+      <label>Department
+        <input name="department" value="{{ edit_item.department if edit_item else '' }}" required>
+      </label>
+
+    {% elif entity == 'subject' %}
+      <label>Code
+        <input name="code" value="{{ edit_item.code if edit_item else '' }}" required>
+      </label>
+      <label>Name
+        <input name="name" value="{{ edit_item.name if edit_item else '' }}" required>
+      </label>
+      <label>Room Type
+        <select name="room_type" required>
+          <option value="lecture" {% if edit_item and edit_item.room_type == 'lecture' %}selected{% endif %}>lecture</option>
+          <option value="lab" {% if edit_item and edit_item.room_type == 'lab' %}selected{% endif %}>lab</option>
+        </select>
+      </label>
+
+    {% elif entity == 'section' %}
+      <label>Section Name
+        <input name="name" value="{{ edit_item.name if edit_item else '' }}" required>
+      </label>
+      <label>Student Count
+        <input name="student_count" type="number" min="1" value="{{ edit_item.student_count if edit_item else '' }}" required>
+      </label>
+
+    {% elif entity == 'room' %}
+      <label>Room Name
+        <input name="name" value="{{ edit_item.name if edit_item else '' }}" required>
+      </label>
+      <label>Capacity
+        <input name="capacity" type="number" min="1" value="{{ edit_item.capacity if edit_item else '' }}" required>
+      </label>
+      <label>Room Type
+        <select name="room_type" required>
+          <option value="lecture" {% if edit_item and edit_item.room_type == 'lecture' %}selected{% endif %}>lecture</option>
+          <option value="lab" {% if edit_item and edit_item.room_type == 'lab' %}selected{% endif %}>lab</option>
+        </select>
+      </label>
+
+    {% elif entity == 'assignment' %}
+      <label>Faculty
+        <select name="faculty_id" required>
+          {% for f in faculties %}
+            <option value="{{ f.id }}" {% if edit_item and edit_item.faculty_id == f.id %}selected{% endif %}>{{ f.name }} ({{ f.department }})</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label>Subject
+        <select name="subject_id" required>
+          {% for s in subjects %}
+            <option value="{{ s.id }}" {% if edit_item and edit_item.subject_id == s.id %}selected{% endif %}>{{ s.code }} - {{ s.name }} [{{ s.room_type }}]</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label>Section
+        <select name="section_id" required>
+          {% for sec in sections %}
+            <option value="{{ sec.id }}" {% if edit_item and edit_item.section_id == sec.id %}selected{% endif %}>{{ sec.name }} ({{ sec.student_count }} students)</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label>Weekly Hours
+        <input name="weekly_hours" type="number" min="1" max="30" value="{{ edit_item.weekly_hours if edit_item else 1 }}" required>
+      </label>
+
+    {% elif entity == 'unavailable' %}
+      <label>Faculty
+        <select name="faculty_id" required>
+          {% for f in faculties %}
+            <option value="{{ f.id }}" {% if edit_item and edit_item.faculty_id == f.id %}selected{% endif %}>{{ f.name }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label>Day
+        <select name="day" required>
+          {% for d in days %}
+            <option value="{{ loop.index0 }}" {% if edit_item and edit_item.day == loop.index0 %}selected{% endif %}>{{ d }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label>Period
+        <select name="period" required>
+          {% for p in periods %}
+            <option value="{{ loop.index0 }}" {% if edit_item and edit_item.period == loop.index0 %}selected{% endif %}>Period {{ p }}</option>
+          {% endfor %}
+        </select>
+      </label>
+    {% endif %}
+
+    <div class="form-actions">
+      <button type="submit">{% if edit_item %}Update{% else %}Add{% endif %}</button>
+      {% if edit_item %}
+        <a class="btn-link" href="{{ url_for('manage_entity', entity=entity) }}">Cancel</a>
+      {% endif %}
+    </div>
+  </form>
+</section>
+
+<section class="card">
+  <h2>Existing {{ entity | capitalize }} Records</h2>
+  {% if items %}
+    <div class="grid-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>ID</th>
+            {% if entity == 'faculty' %}
+              <th>Name</th><th>Department</th>
+            {% elif entity == 'subject' %}
+              <th>Code</th><th>Name</th><th>Room Type</th>
+            {% elif entity == 'section' %}
+              <th>Name</th><th>Student Count</th>
+            {% elif entity == 'room' %}
+              <th>Name</th><th>Capacity</th><th>Room Type</th>
+            {% elif entity == 'assignment' %}
+              <th>Faculty</th><th>Subject</th><th>Section</th><th>Weekly Hours</th>
+            {% elif entity == 'unavailable' %}
+              <th>Faculty</th><th>Day</th><th>Period</th>
+            {% endif %}
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in items %}
+            <tr>
+              <td>{{ item.id }}</td>
+              {% if entity == 'faculty' %}
+                <td>{{ item.name }}</td><td>{{ item.department }}</td>
+              {% elif entity == 'subject' %}
+                <td>{{ item.code }}</td><td>{{ item.name }}</td><td>{{ item.room_type }}</td>
+              {% elif entity == 'section' %}
+                <td>{{ item.name }}</td><td>{{ item.student_count }}</td>
+              {% elif entity == 'room' %}
+                <td>{{ item.name }}</td><td>{{ item.capacity }}</td><td>{{ item.room_type }}</td>
+              {% elif entity == 'assignment' %}
+                <td>{{ item.faculty.name }}</td>
+                <td>{{ item.subject.code }} - {{ item.subject.name }}</td>
+                <td>{{ item.section.name }}</td>
+                <td>{{ item.weekly_hours }}</td>
+              {% elif entity == 'unavailable' %}
+                <td>{{ item.faculty.name }}</td>
+                <td>{{ days[item.day] }}</td>
+                <td>Period {{ item.period + 1 }}</td>
+              {% endif %}
+              <td class="actions-cell">
+                <a class="btn-link" href="{{ url_for('manage_entity', entity=entity, edit=item.id) }}">Edit</a>
+                <form method="post" action="{{ url_for('delete_entity', entity=entity, item_id=item.id) }}" class="inline-form" onsubmit="return confirm('Delete this {{ entity }} record?');">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button type="submit" class="btn-danger">Delete</button>
+                </form>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p>No {{ entity }} records found yet.</p>
+  {% endif %}
+</section>
+{% endblock %}
