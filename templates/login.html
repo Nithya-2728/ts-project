@@ -17,6 +17,11 @@
     {% if error %}
       <p class="flash flash-error" role="alert">{{ error }}</p>
     {% endif %}
+    {% if needs_setup %}
+      <p class="status-text">
+        First time here? <a href="{{ url_for('setup_admin') }}">Create initial admin account</a>
+      </p>
+    {% endif %}
   </form>
 </section>
 {% endblock %}

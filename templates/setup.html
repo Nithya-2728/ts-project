@@ -1,0 +1,23 @@
+{% extends 'base.html' %}
+{% block title %}Initial Admin Setup - Smart Timetable{% endblock %}
+{% block content %}
+<section class="card narrow-card">
+  <h1>Create Admin Account</h1>
+  <p>No administrator account exists yet. Create the initial admin account to manage timetables.</p>
+  <form method="post" action="{{ url_for('setup_admin') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label>
+      Username
+      <input name="username" autocomplete="username" required>
+    </label>
+    <label>
+      Password
+      <input name="password" type="password" minlength="6" autocomplete="new-password" required>
+    </label>
+    <button type="submit">Create Admin</button>
+    {% if error %}
+      <p class="flash flash-error" role="alert">{{ error }}</p>
+    {% endif %}
+  </form>
+</section>
+{% endblock %}

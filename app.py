@@ -268,10 +268,38 @@ def create_app(test_config=None):
     def index():
         return redirect(url_for('timetable'))
 
+    @flask_app.route('/setup', methods=['GET', 'POST'])
+    def setup_admin():
+        if User.query.filter_by(role='admin').count() > 0:
+            return redirect(url_for('sign_in'))
+        if request.method == 'POST':
+            username = (request.form.get('username') or '').strip()
+            password = request.form.get('password') or ''
+            if not username or len(password) < 6:
+                return (
+                    render_template(
+                        'setup.html',
+                        error='Username is required and password must be at least 6 characters.',
+                    ),
+                    400,
+                )
+            admin = User(
+                username=username,
+                password_hash=generate_password_hash(password),
+                role='admin',
+            )
+            db.session.add(admin)
+            db.session.commit()
+            login_user(admin)
+            flash('Admin account created.', 'success')
+            return redirect(url_for('dashboard'))
+        return render_template('setup.html')
+
     @flask_app.route('/login', methods=['GET', 'POST'])
     def sign_in():
         if current_user.is_authenticated and current_user.role == 'admin':
             return redirect(url_for('dashboard'))
+        needs_setup = User.query.filter_by(role='admin').count() == 0
         if request.method == 'POST':
             username = (request.form.get('username') or '').strip()
             password = request.form.get('password') or ''
@@ -279,8 +307,15 @@ def create_app(test_config=None):
             if user and check_password_hash(user.password_hash, password):
                 login_user(user)
                 return redirect(url_for('dashboard'))
-            return render_template('login.html', error='Invalid username or password.'), 401
-        return render_template('login.html')
+            return (
+                render_template(
+                    'login.html',
+                    error='Invalid username or password.',
+                    needs_setup=needs_setup,
+                ),
+                401,
+            )
+        return render_template('login.html', needs_setup=needs_setup)
 
     @flask_app.post('/logout')
     @admin_required
@@ -304,6 +339,15 @@ def create_app(test_config=None):
         return render_template(
             'dashboard.html', counts=counts, schedules=schedules
         )
+
+    @flask_app.post('/admin/seed-demo')
+    @admin_required
+    def seed_demo_route():
+        if _seed_demo_data():
+            flash('Demo master data loaded.', 'success')
+        else:
+            flash('Master data already exists; demo seed skipped.', 'info')
+        return redirect(url_for('dashboard'))
 
     @flask_app.route('/admin/<entity>', methods=['GET', 'POST'])
     @admin_required
@@ -541,13 +585,10 @@ def create_app(test_config=None):
         db.session.commit()
         click.echo(f'Admin user "{username}" created.')
 
-    @flask_app.cli.command('seed-demo')
-    def seed_demo_command():
-        """Seed sample master data for demonstration."""
-        db.create_all()
+    def _seed_demo_data():
+        """Populate sample master data if none exists. Return True if seeded."""
         if Faculty.query.first():
-            click.echo('Database already contains master data; skipping seed.')
-            return
+            return False
 
         f1 = Faculty(name='Dr. Priya Nair', department='Computer Science')
         f2 = Faculty(name='Prof. Arjun Mehta', department='Mathematics')
@@ -581,7 +622,16 @@ def create_app(test_config=None):
             ]
         )
         db.session.commit()
-        click.echo('Demo data seeded.')
+        return True
+
+    @flask_app.cli.command('seed-demo')
+    def seed_demo_command():
+        """Seed sample master data for demonstration."""
+        db.create_all()
+        if _seed_demo_data():
+            click.echo('Demo data seeded.')
+        else:
+            click.echo('Database already contains master data; skipping seed.')
 
     return flask_app
 
